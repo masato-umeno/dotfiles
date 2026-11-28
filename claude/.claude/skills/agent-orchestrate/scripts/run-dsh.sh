@@ -6,7 +6,12 @@
 # 既定の workspace-write は、git worktree add で作ったワークツリーでしか動かさない。
 # DSH_PERMISSION_MODE=read-only なら、書き込めないのでどのフォルダでも動かせる。ほかのモードは拒否する。
 set -euo pipefail
+# shellcheck source=_common.sh
 . "$(dirname "$0")/_common.sh"
+if [ "$#" -lt 4 ] || [ "$#" -gt 5 ]; then
+  echo "使い方: run-dsh.sh <秒> <ワークツリー> <モデル> <依頼文ファイル> [session id]" >&2
+  exit 2
+fi
 secs="$1"; wt="$2"; model="$3"; prompt="$4"; session="${5:-}"
 export DSH_PERMISSION_MODE="${DSH_PERMISSION_MODE:-workspace-write}"
 case "$DSH_PERMISSION_MODE" in
@@ -16,6 +21,8 @@ case "$DSH_PERMISSION_MODE" in
 esac
 dsh_bin >/dev/null || { echo "run-dsh.sh: dsh がない" >&2; exit 127; }
 PY=$(command -v python3 || command -v python) || { echo "run-dsh.sh: python がない" >&2; exit 1; }
+[ -d "$wt" ] || { echo "run-dsh.sh: ワークツリーが見つからない: $wt" >&2; exit 1; }
+[ -f "$prompt" ] || { echo "run-dsh.sh: 依頼文ファイルが見つからない: $prompt" >&2; exit 1; }
 
 wt=$(cd "$wt" && pwd)
 prompt="$(cd "$(dirname "$prompt")" && pwd)/$(basename "$prompt")"
@@ -26,13 +33,17 @@ result="$(dirname "$prompt")/r-$(basename "$wt").md"
 # サンドボックスはネットワークと keyring を止めないので、これは境界ではない（references/agents/dsh.md）。
 GH_CONFIG_DIR=$(mktemp -d)
 export GH_CONFIG_DIR
-trap 'rmdir "$GH_CONFIG_DIR"' EXIT
+trap 'rm -rf "${GH_CONFIG_DIR:?}"' EXIT
 unset GH_TOKEN GITHUB_TOKEN SSH_AUTH_SOCK
 
 export DSH_WORKER_MODEL="$model"
+dsh_args=(--json)
+if [ -n "$session" ]; then
+  dsh_args+=(--session-id "$session")
+fi
 cd "$wt"
 rc=0
-dsh_headless "$secs" --json ${session:+--session-id "$session"} - < "$prompt" > "$log" || rc=$?
+dsh_headless "$secs" "${dsh_args[@]}" - < "$prompt" > "$log" || rc=$?
 
 session=$("$PY" - "$log" "$result" <<'PY'
 import json

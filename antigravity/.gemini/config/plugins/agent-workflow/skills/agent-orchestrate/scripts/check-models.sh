@@ -53,11 +53,18 @@ if found:
     age = (today - datetime.date.fromisoformat(found.group(1))).days
 print(f"調査日: {found.group(1)}（{age} 日前）" if found else "調査日: なし")
 
-# 段階表の「期限」列にある YYYY-MM-DD を拾って、期限切れ・期限間近を知らせる。
+# 段階表の「課金状況」「段階」セクションにある期限（YYYY-MM-DD）だけを拾って、期限切れ・期限間近を知らせる。
+# 「候補と見送り」「実績」の行に含まれる日付を誤検知しないようにセクションで絞る。
 expired = []
 expiring = []
+section = ""
 for line in table.splitlines():
-    if not line.startswith("|") or "期限" not in line and "まで" not in line:
+    if line.startswith("## "):
+        section = line[3:].strip()
+        continue
+    if section not in ("課金状況", "段階"):
+        continue
+    if not line.startswith("|") or ("期限" not in line and "まで" not in line):
         continue
     for m in re.finditer(r"(\d{4}-\d{2}-\d{2})", line):
         try:

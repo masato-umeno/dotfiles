@@ -20,13 +20,25 @@ done | awk '
 done
 
 # 監視するプロセス名は HANDOFF_PROCS で足せる（例: HANDOFF_PROCS="Unity Blender"）
-procs="dsh claude agy ${HANDOFF_PROCS:-}"
-echo; echo "## プロセス（$procs）"
-if command -v powershell.exe >/dev/null 2>&1 || command -v pwsh >/dev/null 2>&1; then
-  pwsh -NoProfile -Command "Get-Process $(echo "$procs" | tr ' ' ',') -ErrorAction SilentlyContinue | Select-Object Name,Id,StartTime | Format-Table -AutoSize | Out-String -Width 160" 2>/dev/null
-else
-  pattern=$(echo "$procs" | tr ' ' '|')
-  ps -eo pid,lstart,comm | grep -Ei "$pattern" | grep -v grep || true
-  # macOS の dsh はアプリの実行ファイルで動くので、コマンド名に dsh と出ない
-  pgrep -fl "dsh-desktop-host/lib/cli.js" | cut -c1-160 || true
+procs=(dsh claude agy)
+if [ -n "${HANDOFF_PROCS:-}" ]; then
+  read -r -a extra_procs <<< "$HANDOFF_PROCS"
+  procs+=("${extra_procs[@]}")
 fi
+echo; echo "## プロセス（${procs[*]}）"
+case "$(uname -s 2>/dev/null || true)" in
+  MINGW*|MSYS*|CYGWIN*)
+    ps_cmd=$(command -v pwsh || command -v powershell.exe || true)
+    if [ -n "$ps_cmd" ]; then
+      csv=$(IFS=,; printf '%s' "${procs[*]}")
+      "$ps_cmd" -NoProfile -Command "Get-Process $csv -ErrorAction SilentlyContinue | Select-Object Name,Id,StartTime | Format-Table -AutoSize | Out-String -Width 160" 2>/dev/null
+    fi
+    ;;
+  *)
+    pattern=$(IFS='|'; printf '%s' "${procs[*]}")
+    # shellcheck disable=SC2009
+    ps -eo pid,lstart,comm | grep -Ei "$pattern" | grep -v grep || true
+    # macOS の dsh はアプリの実行ファイルで動くので、コマンド名に dsh と出ない
+    pgrep -fl "dsh-desktop-host/lib/cli.js" | cut -c1-160 || true
+    ;;
+esac

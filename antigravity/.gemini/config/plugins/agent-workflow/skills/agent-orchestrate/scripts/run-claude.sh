@@ -50,7 +50,7 @@ result="$base/r-$name-claude.md"
 # 誤って GitHub を操作しないよう、gh と SSH の認証を見えなくする。
 GH_CONFIG_DIR=$(mktemp -d)
 export GH_CONFIG_DIR
-trap 'rmdir "$GH_CONFIG_DIR"' EXIT
+trap 'rm -rf "${GH_CONFIG_DIR:?}"' EXIT
 unset GH_TOKEN GITHUB_TOKEN SSH_AUTH_SOCK
 
 args=(-p --output-format json --model "$model" --permission-prompts none)
