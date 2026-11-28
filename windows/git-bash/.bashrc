@@ -5,8 +5,6 @@ case $- in
   *) return ;;
 esac
 
-[ -d ./workspace ] && cd workspace
-
 PS1='\[\e[36m\]\W \$\[\e[0m\] '
 
 LS_COLORS='rs=0:di=01;35:'
@@ -50,6 +48,7 @@ if command -v zoxide >/dev/null 2>&1; then
     # 該当する生成行だけを修正し、修正済みの zoxide バージョンには手を加えない。
     case "$OSTYPE" in
       msys*|cygwin*)
+        # shellcheck disable=SC2016
         sed -i \
           -e 's|\\command cygpath -w "\\builtin pwd -L"|\\command cygpath -w "$(\\builtin pwd -L)"|' \
           -e 's|\\command cygpath -w "\\builtin pwd -P"|\\command cygpath -w "$(\\builtin pwd -P)"|' \
@@ -58,6 +57,7 @@ if command -v zoxide >/dev/null 2>&1; then
     esac
   fi
 
+  # shellcheck disable=SC1090
   source "$ZOXIDE_INIT"
 fi
 
@@ -112,7 +112,7 @@ ai-commit() {
 
   diff="$(git diff --cached)"
 
-  plan="$(claude -p <<EOF
+  if ! plan="$(claude -p <<EOF
 Analyze the following git diff and split it into logical commits.
 
 Return JSON:
@@ -132,24 +132,34 @@ Rules:
 Diff:
 $diff
 EOF
-)"
+)"; then
+    echo "ai-commit: claude failed" >&2
+    return 1
+  fi
+
+  if ! printf '%s\n' "$plan" | jq -e 'type == "array"' >/dev/null 2>&1; then
+    echo "ai-commit: invalid JSON plan from claude" >&2
+    printf '%s\n' "$plan" >&2
+    return 1
+  fi
 
   echo "---- Proposed commit plan ----"
-  echo "$plan"
+  printf '%s\n' "$plan"
   echo "------------------------------"
 
   read -r -p "Proceed with this plan? (y/N): " confirm
   [[ "$confirm" != "y" ]] && return 0
 
-  echo "$plan" | jq -c '.[]' | while IFS= read -r entry; do
+  printf '%s\n' "$plan" | jq -c '.[]' | while IFS= read -r entry; do
     msg="$(printf '%s\n' "$entry" | jq -r '.message')"
     mapfile -t files < <(printf '%s\n' "$entry" | jq -r '.files[]')
+    (( ${#files[@]} > 0 )) || continue
 
-    git reset
-    git add -- "${files[@]}"
+    git reset || return 1
+    git add -- "${files[@]}" || return 1
 
     echo "Committing: $msg"
-    git commit -F - <<< "$msg"
+    git commit -F - <<< "$msg" || return 1
   done
 }
 
@@ -161,5 +171,6 @@ alias dce='docker compose exec'
 alias dcd='docker compose down'
 
 if [[ -r "$HOME/.unity/env" ]]; then
+  # shellcheck disable=SC1091
   . "$HOME/.unity/env"
 fi

@@ -4,16 +4,18 @@ function la { Get-ChildItem -Force @args }
 function grep {
   if ($MyInvocation.ExpectingInput) { $input | Select-String @args } else { Select-String @args }
 }
-function lg { Get-ChildItem -Force | Where-Object Name -Match $args[0] }
+function lg {
+  if ($args.Count -gt 0) {
+    Get-ChildItem -Force | Where-Object Name -Match $args[0]
+  } else {
+    Get-ChildItem -Force
+  }
+}
 function .. { Set-Location .. }
 function ... { Set-Location ..\.. }
 
 Set-Alias j z
 Set-Alias g git
-
-if (Test-Path "$PWD\workspace") {
-  Set-Location "$PWD\workspace"
-}
 
 # Search command history with fzf on Ctrl-R, newest first.
 if ((Get-Command fzf -ErrorAction SilentlyContinue) -and (Get-Module PSReadLine)) {
@@ -106,6 +108,19 @@ Diff:
 $diff
 "@ | claude -p | Out-String
 
+  if ($LASTEXITCODE -ne 0) {
+    Write-Error "ai-commit: claude failed"
+    return
+  }
+
+  try {
+    $entries = @($plan | ConvertFrom-Json)
+  } catch {
+    Write-Error "ai-commit: invalid JSON plan from claude"
+    Write-Host $plan
+    return
+  }
+
   Write-Host "---- Proposed commit plan ----"
   Write-Host $plan
   Write-Host "------------------------------"
@@ -113,12 +128,18 @@ $diff
   $confirm = Read-Host "Proceed with this plan? (y/N)"
   if ($confirm -ne "y") { return }
 
-  foreach ($entry in ($plan | ConvertFrom-Json)) {
+  foreach ($entry in $entries) {
+    $files = @($entry.files | Where-Object { $_ })
+    if ($files.Count -eq 0) { continue }
+
     git reset
-    git add -- @($entry.files)
+    if ($LASTEXITCODE -ne 0) { return }
+    git add -- @files
+    if ($LASTEXITCODE -ne 0) { return }
 
     Write-Host "Committing: $($entry.message)"
     $entry.message | git commit -F -
+    if ($LASTEXITCODE -ne 0) { return }
   }
 }
 
