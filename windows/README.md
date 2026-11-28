@@ -27,8 +27,8 @@ zsh と同じ `ll` / `la` / `lg` / `..` / `j` / `g` / `repo` / `repo-code`(`rc`)
 bootstrap は Windows Terminal の既定のプロファイルを「PowerShell」(インストール済みの最新の PowerShell 7)に
 する。Windows Terminal を一度も開いていないと設定ファイルがないので、開いてから bootstrap を再実行する。
 
-Git Bash の設定は `windows/git-bash/` から `~/.bashrc` と `~/.bash_profile` にコピーされる。これらの
-ファイルはこのリポジトリで管理しており、bootstrap を再実行すると上書きされる。
+Git Bash の設定は `windows/git-bash/` から `~/.bashrc`、`~/.bash_profile`、`~/.inputrc` にコピーされる。
+これらのファイルはこのリポジトリで管理しており、bootstrap を再実行すると上書きされる。
 
 Git Bash の設定は意図的に軽量にしている。シェルフレームワークを追加せずに、zsh 環境と共通の
 エイリアスとリポジトリ用ヘルパー、zoxide/direnv の連携、Ctrl-R での fzf 履歴検索、Docker Compose の
