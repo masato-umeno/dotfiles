@@ -13,7 +13,7 @@ description: Antigravity（Gemini Neon）が指揮者になり、リポジトリ
 | 実装 | DeepSeek のモデル（`dsh` のワーカー）。難関 Issue・画像確認は段階表に利用期限内の記載がある Claude Code（`run-claude.sh` の `workspace-write`）を補助に使う | Issue の実装、テスト、指摘の修正。commit はしない |
 | レビュー | 段階表に従い、利用期限内の Claude Code（`run-claude.sh` の `read-only`）または Antigravity サブエージェント（`pr-reviewer`） | 読むだけのレビューと指摘の報告。ファイルの編集と commit はしない |
 
-どのモデルを使うかは、段階表（`~/.config/agent-orchestrate/models.md`）で決める（手順 2）。指揮者は差分を全部読まず、ログも末尾だけ読む。
+どのモデルを使うかは、段階表（`~/.config/agent-orchestrate/models.md` の「運用パターン（2 系統）」と「段階」）で決める（手順 2）。Antigravity メイン（パターン B：Neon メイン × Opus 5.5 レビュー）は長時間大量処理や Claude 枠温存に向く。設計一貫性重視・新基盤などで Claude Code メイン（パターン A：Opus 5.5 メイン × Neon レビュー）へ切り替えたいとき、またはパターン A で Claude の 5 時間枠が 80% を超えて引き継ぐときは、手順 0 のロックと段階表・作業中のワークツリーを引き継いで相互に行き来できる。指揮者は差分を全部読まず、ログも末尾だけ読む。
 
 ## 指揮を別のセッションに頼むとき
 
@@ -46,6 +46,7 @@ description: Antigravity（Gemini Neon）が指揮者になり、リポジトリ
    - ワーカーを中断するとき（枠の上限、PC を閉じるなど）は、`git worktree lock --reason "中断（<理由>）。<再開コマンド> <session id>（<モデル>）。残り：<残りの作業>" <パス>` で書き残す。理由は `git worktree list -v` に出て、ロックの間は `git worktree remove` と `prune` で消えない。
    - 端末を閉じる・ワークツリーを消すのは **操作者に確認してから**。未コミットの変更があるワークツリーは消さない。使わないワークツリーが溜まっていたら、手順 6 で片付ける。
 4. レビュー用のサブエージェント `pr-reviewer` は `~/.gemini/config/plugins/agent-workflow/agents/pr-reviewer.md` で定義している。`invoke_subagent` で使えない場合は、dotfiles の `antigravity` パッケージを Stow で適用し直し、セッションを開き直してもらう。
+   - **スクリプトのパスは `~/.gemini/config/plugins/agent-workflow/skills/agent-orchestrate/scripts/` のみに統一する。** 無人運転時に許可待ちで止まらないよう、`~/.claude/skills/agent-orchestrate/scripts/` のスクリプトとは混在させない。
 5. 空きメモリと CPU を見る（見方と目安は 1 の「同時に動かす数」）。
 6. **開発に関わらないアプリを閉じる。** オーケストレーションの間は、作業に使わないアプリ（チャット、メモ、使っていないデスクトップの AI アプリなど）を閉じて、メモリをワーカーと重いツールに回す。
    - 何を閉じるかを一覧にして操作者に確認する。上書き設定か操作者の指示で任されていれば、確認なしで閉じてよい。
@@ -109,6 +110,13 @@ Claude Code 併用時の枠の目安：5 時間枠が 60% を超えたら、レ�
 ## 3. 起動する
 
 依頼文は `references/worker-prompt.md` の「Issue 固有」部分を埋め、同じファイルの「共通ルール」を後ろにつなげて作る。上書き設定にワーカー向けの追加ルールがあれば、それも足す。`<base>` は PR を向けるブランチ。ワーカーの `gh` は未ログインで動くので、`gh issue view <番号> --comments` は指揮者が読み、必要な中身を依頼文に書く。依頼文ファイルはワークツリーの外（一時フォルダなど）に置く。
+
+依頼文に含めるチェックリスト（該当する Issue では必ず明記する）：
+- **部屋の寸法・上限などの実寸**：空間のサイズ・座標範囲・移動時間や回数の上限など、仕様文から推測しづらい実寸値。
+- **既存類似実装のパス**：参考にするべき既存の実装・テスト・設定ファイルのパス。
+- **`--script` 起動で循環する autoload 直接参照の禁止**：単独スクリプト実行（`--script` 起動など）で循環やコンパイルエラーを起こす autoload の直接参照を避け、コンテキスト（SceneTree 等）や引数経由で参照させる。
+
+起動に使うスクリプトは必ず `~/.gemini/config/plugins/agent-workflow/skills/agent-orchestrate/scripts/` 配下に統一し、`~/.claude/...` と混ぜない（無人運転時の許可待ちを防ぐため）。
 
 **基本：`git worktree` のワークツリーで `dsh`**
 

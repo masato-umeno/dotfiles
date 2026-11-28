@@ -11,9 +11,9 @@ description: Claude Code（Opus 5.5）が指揮者になり、リポジトリの
 |---|---|---|
 | 全体管理 | Claude Code（Opus 5.5）。指揮者 | 計画、依頼文、モデルの切り替え、ワークツリーの管理、commit・push・PR、レビュー結果の判断 |
 | 実装 | DeepSeek のモデル（DeepSeek Harness の `dsh` のワーカー） | Issue の実装、テスト、指摘の修正。commit はしない（サンドボックスで書けない） |
-| レビュー | Claude Code のサブエージェント（`pr-reviewer`） | 読むだけのレビューと指摘の報告。ファイルの編集と commit はしない |
+| レビュー | 段階表に従い、`run-agy.sh`（Antigravity CLI / Gemini 4 Neon の `read-only`）または Claude Code のサブエージェント（`pr-reviewer`） | 読むだけのレビューと指摘の報告。ファイルの編集と commit はしない |
 
-どのモデルを使うかは、段階表で決める（手順 2）。Claude の利用枠はワーカーの枠より先に尽きやすく、レビューも同じ枠を使う。指揮者は差分を全部読まず、ログも末尾だけ読む。
+どのモデルを使うかは、段階表（`~/.config/agent-orchestrate/models.md` の「運用パターン（2 系統）」と「段階」）で決める（手順 2）。Opus 5.5 メイン（パターン A）では、レビューを `run-agy.sh`（Neon）へ逃がすことで Claude の 5 時間枠を温存しつつ、異種モデルによるクロスチェックと画像込みレビューができる。Claude の枠が 80% を超えたら、Antigravity（Neon メイン・パターン B）へ引き継げる。指揮者は差分を全部読まず、ログも末尾だけ読む。
 
 ## 指揮を別のセッションに頼むとき
 
@@ -37,7 +37,7 @@ description: Claude Code（Opus 5.5）が指揮者になり、リポジトリの
    - ワーカーを中断するとき（枠の上限、PC を閉じるなど）は、`git worktree lock --reason "中断（<理由>）。<session id>（<モデル>）。残り：<残りの作業>" <パス>` で書き残す。理由は `git worktree list -v` に出て、ロックの間は `git worktree remove` と `prune` で消えない。
    - 端末を閉じる・ワークツリーを消すのは **操作者に確認してから**。未コミットの変更があるワークツリーは消さない。使わないワークツリーが溜まっていたら、手順 6 で片付ける。
 4. 次の許可ルールがない場合は、操作者に追加を頼む（なければ起動が拒否される）。
-   `Bash(bash ~/.claude/skills/agent-orchestrate/scripts/run-dsh.sh *)`、`Bash(git worktree add *)`
+   `Bash(bash ~/.claude/skills/agent-orchestrate/scripts/run-dsh.sh *)`、`Bash(bash ~/.claude/skills/agent-orchestrate/scripts/run-agy.sh *)`、`Bash(git worktree add *)`
    レビューのサブエージェント `pr-reviewer` は `~/.claude/agents/pr-reviewer.md` で定義している。サブエージェントの一覧に出なければ、dotfiles の `claude` パッケージを Stow で適用し直し、セッションを開き直してもらう。
 5. 空きメモリと CPU を見る（見方と目安は 1 の「同時に動かす数」）。
 6. **開発に関わらないアプリを閉じる。** オーケストレーションの間は、作業に使わないアプリ（チャット、メモ、デスクトップの AI アプリ、使っていない WSL など）を閉じて、メモリをワーカーと重いツールに回す。
@@ -134,14 +134,17 @@ bash ~/.claude/skills/agent-orchestrate/scripts/run-dsh.sh 3600 ~/worktrees/<リ
    - CI、ビルド、データ形式、共通基盤
    - 30 行を超えるロジックの変更
    - ワーカーが「確認できなかった」と書いている
-4. **PR ごとにサブエージェントに「読むだけ」のレビューをさせる。** Agent ツールで `subagent_type: "pr-reviewer"` を起動する。ワーカーがまだ動いているワークツリーはレビューしない。
+4. **PR ごとに「読むだけ」のレビューをさせる。** ワーカーがまだ動いているワークツリーはレビューしない。段階表の「運用パターン」「レビュー」に従い、次を使い分ける。
 
-   - `pr-reviewer`（`~/.claude/agents/pr-reviewer.md`）は Read・Grep・Glob・Bash だけを持ち、Edit と Write を持たない。Bash は差分と既存のコードを読むためだけに使わせる。
-   - 依頼文には、ワークツリーの絶対パス、PR の番号、差分の見方（`git -C <ワークツリー> diff origin/<base>...HEAD`）、Issue の要点（受け入れ条件）、ワーカーが「確認できなかった」と書いたことを書く。見た目の変更なら、撮影した画像のパスも渡す（サブエージェントは画像を読める）。
-   - 返ってくるのは指摘の一覧だけ（重大度・ファイル:行・起きる手順）。全文を PR に貼らず、手順 5 で採否を決めてから使う。
-   - モデルは段階表の「レビュー」の段から選び、Agent ツールの `model` で指定する。段階表になければ、既定（`sonnet`）を使い、差分が大きい PR、共通基盤や CI を変える PR は `opus` にする。
+   - **Antigravity CLI / Gemini 4 Neon（パターン A の推奨・Claude 枠節約・異種モデル検証）**：`run-agy.sh`（既定 `read-only`）を動かす。
+     ```bash
+     bash ~/.claude/skills/agent-orchestrate/scripts/run-agy.sh 600 ~/worktrees/<リポジトリ名>/issue-<番号> gemini-4-neon-high <レビュー依頼ファイル>
+     ```
+     小〜中規模は `gemini-4-neon-medium`、大規模・共通基盤・画像込みレビューは `gemini-4-neon-high` を目安にする。依頼文には、ワークツリーの絶対パス、PR 番号、差分の見方（`git -C <ワークツリー> diff origin/<base>...HEAD`）、Issue の受け入れ条件、未確認事項、見た目の変更なら撮影した画像の絶対パスを書く。同じ PR の再レビューは末尾に `conversation id` を付けて続ける。
+   - **Claude Code のサブエージェント（`pr-reviewer`）**：Agent ツールで `subagent_type: "pr-reviewer"` を起動する。`pr-reviewer`（`~/.claude/agents/pr-reviewer.md`）は Read・Grep・Glob・Bash だけを持ち、Edit と Write を持たない。モデルは段階表から選び、差分が大きい PR・共通基盤・CI は `opus`、それ以外は `sonnet` にする。
    - `/code-review <PR 番号>` でもよい。指揮者の文脈に結果が全部入るので、サブエージェントより重い。
-   - Claude の枠が残り少ないときは、dsh の読むだけのレビューを予備に使う（`references/agents/dsh.md`）。
+   - どちらも使えないときは、dsh の読むだけのレビューを予備に使う（`references/agents/dsh.md`）。
+   - 返ってくるのは指摘の一覧だけ（重大度・ファイル:行・起きる手順）。全文を PR に貼らず、手順 5 で採否を決めてから使う。
 5. **指摘を直すかどうかは指揮者が決める。** 指摘はそのまま信じず、1 件ずつ該当箇所を読んで本当か確かめ、採否を決める。
    - すべて直す必要はない。誤り、範囲外、効果に対して変更が大きい指摘は見送る。
    - 操作者の確認は要らない。ただし、仕様やデザインなど人の判断が要る指摘は、リポジトリの決まりに沿って担当者に回す。
