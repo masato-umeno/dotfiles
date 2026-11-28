@@ -21,7 +21,7 @@ git config core.hooksPath .githooks
 前提: GNU Stow。このリポジトリのチェックアウトのルートで実行する。
 
 ```shell
-packages=(claude ghostty ghq git mise nix vim vscode zsh)
+packages=(antigravity claude ghostty ghq git mise nix vim vscode zsh)
 stow --simulate --target="$HOME" "${packages[@]}"
 stow --target="$HOME" "${packages[@]}"
 ```
@@ -85,6 +85,10 @@ brew bundle cleanup --file=Brewfile
 - `zsh/.zshrc` は `~/.zshrc` になる。
 - `git/.config/git/config` は `~/.config/git/config` になる。
 - `claude/.claude/` は Claude Code のグローバルな指示、設定、スキル、サブエージェントを提供する。
+- `antigravity/.gemini/config/plugins/agent-workflow/` は Antigravity のグローバルプラグイン
+  （ルール、サブエージェント、スキル）として `~/.gemini/config/plugins/agent-workflow/` に配置される。
+- `antigravity/Library/Application Support/Antigravity IDE/User/settings.json` は macOS の
+  Antigravity IDE 設定パスに配置される。
 - `vscode/Library/Application Support/Code/User/settings.json` は macOS の VS Code
   設定パスに配置される。
 - `windows/` には Windows 用の別セットアップがある。
@@ -105,6 +109,36 @@ ghq list
 `~/ghq/github.com/OWNER/REPO` に置かれる。
 
 `ghq get` でクローンし、`$(ghq root)` 以下のリポジトリに移動する。
+
+## Antigravity
+
+`Brewfile` で Google Antigravity の 3 つを入れる。初回起動時にそれぞれ Google アカウントでサインインする。
+
+- `Antigravity`(Agent Manager): 複数のエージェントを並行して動かすデスクトップアプリ。
+- `Antigravity CLI`(`agy`): ターミナルから使うエージェント。`agy` で起動する。
+- `Antigravity IDE`: エディタ。`antigravity-ide` で起動する。
+
+`antigravity` Stow パッケージは、次の 2 つをリンクする。
+
+- `~/.gemini/config/plugins/agent-workflow/`：グローバルな作業方針（`rules/AGENTS.md`）、
+  読むだけの PR レビュー用サブエージェント（`agents/pr-reviewer.md`）、マルチエージェント運用スキル
+  （`skills/agent-orchestrate/`、`skills/agent-models-refresh/`、`skills/shutdown-handoff/`）をまとめた
+  プラグイン。
+- `~/Library/Application Support/Antigravity IDE/User/settings.json`：Antigravity IDE の設定。
+
+開発の分担は、全体管理が Antigravity（Gemini Neon）、実装が DeepSeek Harness（`dsh`）を主軸とする。
+ローカルの段階表（`~/.config/agent-orchestrate/models.md`）に利用期限内の Claude Code を置いている間は
+`run-claude.sh` をレビューや補助実装に併用でき、期限後や枠節約時は `pr-reviewer` サブエージェントを使う。
+詳しくは `antigravity/.gemini/config/plugins/agent-workflow/rules/AGENTS.md` と `agent-orchestrate` スキルに書いている。
+
+次のものはアプリがマシン固有の状態として書き換えるため、リンクしない。
+
+- Agent Manager の設定は `~/Library/Application Support/Antigravity/` にある。
+- CLI の設定は `~/.gemini/antigravity-cli/settings.json` にあり、起動のたびに書き直される。
+- 認証情報は `~/.gemini/oauth_creds.json` と keychain に入る。
+
+CLI の設定を残したいときは、`~/.gemini/antigravity-cli/settings.json` をリポジトリの外に
+バックアップする。
 
 ## Claude Code
 

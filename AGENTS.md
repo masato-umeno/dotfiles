@@ -6,8 +6,8 @@
 
 ## ビルド、テスト、開発コマンド
 
-- `stow --simulate --target="$HOME" claude ghostty ghq git mise nix vim vscode zsh` — macOS の既定リンクをプレビューする。
-- `stow --target="$HOME" claude ghostty ghq git mise nix vim vscode zsh` — macOS の既定リンクを適用する。
+- `stow --simulate --target="$HOME" antigravity claude ghostty ghq git mise nix vim vscode zsh` — macOS の既定リンクをプレビューする。
+- `stow --target="$HOME" antigravity claude ghostty ghq git mise nix vim vscode zsh` — macOS の既定リンクを適用する。
 - `brew bundle check --file=Brewfile` — Homebrew の状態が宣言と一致するか確認する。
 
 ビルドシステムはない。確認は「テスト方針」に従う。
