@@ -90,7 +90,7 @@ brew bundle cleanup --file=Brewfile
 - `antigravity/Library/Application Support/Antigravity IDE/User/settings.json` は macOS の
   Antigravity IDE 設定パスに配置される。
 - `vscode/Library/Application Support/Code/User/settings.json` は macOS の VS Code
-  設定パスに配置される。
+  設定パスに配置される。拡張一覧は `vscode/.config/Code/extensions.txt` にある。
 - `windows/` には Windows 用の別セットアップがある。
 
 ## プロジェクトごとの Nix
@@ -145,9 +145,9 @@ CLI の設定を残したいときは、`~/.gemini/antigravity-cli/settings.json
 `claude` Stow パッケージは `~/.claude/CLAUDE.md`、`~/.claude/settings.json`、
 `~/.claude/skills/`、`~/.claude/agents/` をリンクする。グローバルな作業方針は `CLAUDE.md` に書く。
 
-開発の分担は、全体管理が Opus 5.5、実装が DeepSeek のモデル、レビューが Claude Code のサブエージェント
-（`agents/pr-reviewer.md`）。指摘を直すかどうかは Opus が決める。詳しくは `CLAUDE.md` と
-`agent-orchestrate` スキルに書いている。
+Claude Code 単独で全体管理を行う場合の分担は、全体管理が Opus 5.5、実装が DeepSeek のモデル、レビューが
+Claude Code のサブエージェント（`agents/pr-reviewer.md`）。指摘を直すかどうかは Opus が決める。詳しくは
+`claude/.claude/CLAUDE.md` と `claude/.claude/skills/agent-orchestrate/` に書いている。
 
 実装のワーカーは DeepSeek Harness の `dsh` で動かし、作業ツリーは `git worktree` で分ける。DeepSeek Harness の
 アプリを入れて DeepSeek のアカウントでログインしておく。ワーカーの権限やデータの送り先は、

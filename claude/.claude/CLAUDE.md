@@ -10,7 +10,7 @@
 
 ## 作成エージェントの明記
 
-- ユーザー（masato-umeno）のプロジェクトで Issue、プルリクエスト、Issue・PR へのコメントやレビュー、リポジトリ内の設計文書・レビュー記録を書くときは、本文の冒頭か末尾に、書いた自分のエージェント名・モデル名・推論 effort を明記する。例: `作成: Claude Code / Claude Opus 5.5 (effort: medium)`、`作成: DeepSeek Harness / deepseek-flash (effort: 不明)`。
+- ユーザーのプロジェクトで Issue、プルリクエスト、Issue・PR へのコメントやレビュー、リポジトリ内の設計文書・レビュー記録を書くときは、本文の冒頭か末尾に、書いた自分のエージェント名・モデル名・推論 effort を明記する。例: `作成: Claude Code / Claude Opus 5.5 (effort: medium)`、`作成: DeepSeek Harness / deepseek-flash (effort: 不明)`。
 - 値はセッションの設定、起動オプション、設定ファイルなど確認できる情報から書く。確認できない項目は推測せず「不明」と書く。途中でモデルや effort を変えた場合は、その文章を書いたときの値を書く。
 - 他のエージェントやユーザーが書いた文章を編集するときは、元の作成者の表記を消さず、自分の表記を追記する（例: `レビュー: Claude Code / Claude Opus 5.5 (effort: high)`）。
 - プロジェクト側の規約に別の書式がある場合はそれに従う。

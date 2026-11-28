@@ -42,4 +42,4 @@
 
 コミットの前に `git diff --cached` を見て、上に当たるものが入っていないか確かめる。エージェントは、作業と関係のない変更（アプリが書き換えた設定ファイルなど）をステージしない。操作者が含めるよう頼んだときは、別のコミットに分ける。
 
-グローバルなエージェント方針は `claude/.claude/CLAUDE.md` にある。このファイルはリポジトリ固有のガイダンスに絞る。
+グローバルなエージェント方針は `antigravity/.gemini/config/plugins/agent-workflow/rules/AGENTS.md`（Antigravity 用）と `claude/.claude/CLAUDE.md`（Claude Code 用）にある。このファイルはリポジトリ固有のガイダンスに絞る。
