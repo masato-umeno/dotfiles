@@ -1,0 +1,6 @@
+{
+  "name": "agent-workflow",
+  "displayName": "Agent Workflow",
+  "version": "1.0.0",
+  "description": "Global rules, PR reviewer subagent, and multi-agent orchestration skills for Antigravity."
+}

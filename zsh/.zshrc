@@ -1,61 +1,37 @@
-
-#--------------------------------------------------------------------------------
-# 初期化
-#---------------------------------------------------------------------------------
-[ -d ./workspace ] && cd workspace
-
 #--------------------------------------------------------------------------------
 # 表示
 #--------------------------------------------------------------------------------
-# プロンプトにはカレントディレクトリ(%~)だけを表示する
+# プロンプトにはカレントディレクトリ(%1~)だけを表示する
 PROMPT='%F{cyan}%1~ %#%f '
-# ls の色付け
-# リセット -> ディレクトリの設定 01:太字 35:紫
-LS_COLORS='rs=0:di=01;35:';
+# ls の色付け(ディレクトリを太字の紫にする)
+# GNU ls 用
+LS_COLORS='rs=0:di=01;35:'
 export LS_COLORS
+# macOS BSD ls 用
+LSCOLORS='Fxfxcxdxbxegedabagacad'
+export LSCOLORS
 
 #--------------------------------------------------------------------------------
 # 履歴
 #--------------------------------------------------------------------------------
-# 履歴
 HISTFILE=$HOME/.zsh_history # 保存先
 HISTSIZE=100000             # メモリ上の履歴件数
 SAVEHIST=1000000            # ディスク上の履歴件数($HISTFILE)
-# .zsh_history を共有する
-setopt inc_append_history   # シェル終了時ではなく即座に履歴ファイルへ追記する
-setopt share_history        # すべてのセッションで履歴を共有する
+# 履歴の重複を無視し、すべてのセッションで即座に共有する
+setopt hist_ignore_dups
+setopt share_history
 
-# Ctrl-R でコマンド履歴を検索する
+# Ctrl-R でコマンド履歴を検索する(新しい順・重複除外)
 if command -v fzf >/dev/null 2>&1; then
   fzf-history-widget() {
     local selected
-    local -a parts
-    local token
-    local output=""
+    selected=$(fc -rln 1 \
+      | awk '!seen[$0]++' \
+      | fzf +s --query="$LBUFFER") || return
 
-    selected=$(fc -rl 1 \
-      | sed 's/^[[:space:]]*[0-9]\+[[:space:]]*//' \
-      | fzf +s) || return
-
-    parts=(${(z)selected})
-    (( ${#parts[@]} > 1 )) || return
-
-    for token in "${parts[@]:1}"; do
-      if [[ -n "$output" ]]; then
-        output+=" "
-      fi
-
-      case "$token" in
-        '|'|'||'|'&'|'&&'|';'|';;'|';&'|';;&'|'(' | ')'|'<'|'>'|'<<'|'>>'|'<<<'|'<&'|'>&'|'<>'|'>|')
-          output+="$token"
-          ;;
-        *)
-          output+="${(q-)${(Q)token}}"
-          ;;
-      esac
-    done
-
-    LBUFFER+="$output"
+    BUFFER="$selected"
+    CURSOR=${#BUFFER}
+    zle reset-prompt
   }
 
   zle -N fzf-history-widget
@@ -80,14 +56,12 @@ zstyle ':completion::complete:*' use-cache true
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
 # 補完候補を絞り込む
 setopt list_packed
-# 履歴の重複を無視する
-setopt hist_ignore_dups
 # cd したら自動で ls を実行する
 function chpwd() {
   # エージェントなどの非対話シェルでは、cd の出力を増やさない
   [[ -o interactive ]] || return
   # ターミナルのタイトルを更新する
-  echo -ne "\033]0;$(pwd | rev | awk -F \/ '{print "/"$1"/"$2}'| rev)\007"
+  print -Pn "\e]0;%2~\a"
   # カレントディレクトリの情報を表示する
   print -P "%~"
   ls
@@ -143,12 +117,14 @@ repo() {
 }
 
 repo-code() {
-  code -r "$(repo)"
+  local selected_repo_path
+  selected_repo_path="$(repo_path)" || return
+  code -r "$selected_repo_path"
 }
 
 alias rc='repo-code'
 
-# git(エイリアスは git-alias.sh 経由)
+# git(サブコマンドのエイリアスは ~/.config/git/config に定義)
 alias g='git'
 
 # ステージ済みの差分からコミットメッセージを生成し、論理的な単位のコミットに分割する
@@ -158,14 +134,22 @@ ai-commit() {
     return 127
   fi
 
+  if ! command -v jq >/dev/null 2>&1; then
+    echo "jq: command not found" >&2
+    return 127
+  fi
+
   if git diff --cached --quiet; then
     echo "No staged changes."
     return 1
   fi
 
-  DIFF=$(git diff --cached)
+  local diff plan confirm entry msg f
+  local -a files
 
-  PLAN=$(claude -p <<EOF
+  diff="$(git diff --cached)"
+
+  if ! plan="$(claude -p <<EOF
 Analyze the following git diff and split it into logical commits.
 
 Return JSON:
@@ -183,26 +167,39 @@ Rules:
 - Output only the JSON array, without code fences or prose
 
 Diff:
-$DIFF
+$diff
 EOF
-)
+)"; then
+    echo "ai-commit: claude failed" >&2
+    return 1
+  fi
+
+  if ! printf '%s\n' "$plan" | jq -e 'type == "array"' >/dev/null 2>&1; then
+    echo "ai-commit: invalid JSON plan from claude" >&2
+    printf '%s\n' "$plan" >&2
+    return 1
+  fi
 
   echo "---- Proposed commit plan ----"
-  echo "$PLAN"
+  printf '%s\n' "$plan"
   echo "------------------------------"
 
-  read "CONFIRM?Proceed with this plan? (y/N): "
-  [[ "$CONFIRM" != "y" ]] && return 0
+  read -r "confirm?Proceed with this plan? (y/N): "
+  [[ "$confirm" != "y" ]] && return 0
 
-  echo "$PLAN" | jq -c '.[]' | while read -r entry; do
-    MSG=$(echo "$entry" | jq -r '.message')
-    FILES=$(echo "$entry" | jq -r '.files[]')
+  printf '%s\n' "$plan" | jq -c '.[]' | while IFS= read -r entry; do
+    msg="$(printf '%s\n' "$entry" | jq -r '.message')"
+    files=()
+    while IFS= read -r f; do
+      [[ -n "$f" ]] && files+=("$f")
+    done < <(printf '%s\n' "$entry" | jq -r '.files[]')
+    (( ${#files[@]} > 0 )) || continue
 
-    git reset
-    git add $FILES
+    git reset || return 1
+    git add -- "${files[@]}" || return 1
 
-    echo "Committing: $MSG"
-    git commit -F - <<< "$MSG"
+    echo "Committing: $msg"
+    git commit -F - <<< "$msg" || return 1
   done
 }
 

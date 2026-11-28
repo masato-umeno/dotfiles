@@ -41,17 +41,26 @@ $AppsWinget = @(
   "WinMerge.WinMerge",
   "SlackTechnologies.Slack",
   "Zoom.Zoom",
-  "Obsidian.Obsidian",
   "Google.Chrome",
   "sakura-editor.sakura",
-  "Microsoft.VisualStudioCode",
-  "ZedIndustries.Zed"
+  "Microsoft.VisualStudioCode"
 )
 
 function Ensure-Directory([string]$Path) {
   if (-not (Test-Path $Path)) {
     New-Item -ItemType Directory -Path $Path | Out-Null
   }
+}
+
+function Test-PathEntry([string]$PathValue, [string]$Entry) {
+  if (-not $PathValue) { return $false }
+  $normalized = $Entry.TrimEnd("\")
+  foreach ($part in ($PathValue -split ";")) {
+    if ($part.Trim().TrimEnd("\") -ieq $normalized) {
+      return $true
+    }
+  }
+  return $false
 }
 
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
@@ -76,10 +85,10 @@ Write-Host "[3/9] Create C:\runshortcut and add to PATH"
 Ensure-Directory $RunShortcutDir
 $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
 if (-not $UserPath) { $UserPath = "" }
-if ($UserPath -notmatch [Regex]::Escape($RunShortcutDir)) {
+if (-not (Test-PathEntry $UserPath $RunShortcutDir)) {
   $NewUserPath = ($UserPath.TrimEnd(";") + ";" + $RunShortcutDir).TrimStart(";")
   [Environment]::SetEnvironmentVariable("Path", $NewUserPath, "User")
-  $env:Path = $NewUserPath + ";" + $env:Path
+  $env:Path = $NewUserPath + ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
 }
 
 Write-Host "[4/9] Install PowerShell profile"
@@ -145,7 +154,7 @@ if (Test-Path $MiseConfigSource) {
 # Prepend shims so they win over the Microsoft Store python stub in WindowsApps
 $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
 if (-not $UserPath) { $UserPath = "" }
-if ($UserPath -notmatch [Regex]::Escape($MiseShimsDir)) {
+if (-not (Test-PathEntry $UserPath $MiseShimsDir)) {
   $NewUserPath = ($MiseShimsDir + ";" + $UserPath).TrimEnd(";")
   [Environment]::SetEnvironmentVariable("Path", $NewUserPath, "User")
 }

@@ -19,7 +19,9 @@
       "Read(~/.aws/**)",
       "Read(~/.gnupg/**)",
       "Read(~/.codex/auth.json)",
-      "Read(~/.config/gh/hosts.yml)"
+      "Read(~/.config/gh/hosts.yml)",
+      "Read(~/.gemini/oauth_creds.json)",
+      "Read(~/.dsh/.env)"
     ]
   },
   "inputNeededNotifEnabled": false,

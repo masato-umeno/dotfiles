@@ -1,9 +1,9 @@
 " jj キーバインド
 inoremap <silent> jj <ESC>
 
-" 上書き前にバックアップを作らない
+" 上書き前に一時バックアップを作らない
 set nowritebackup
-" 上書き前にバックアップを作らない
+" 保存後にバックアップファイルを残さない
 set nobackup
 " 矩形ビジュアルモードで行末より先にカーソルを移動できるようにする
 set virtualedit=block
@@ -34,7 +34,9 @@ set hlsearch
 " エラー時にビープ音を鳴らさない
 set noerrorbells
 " Windows パスのバックスラッシュをスラッシュとして扱う
-set shellslash
+if has('win32') || has('win64')
+  set shellslash
+endif
 " 対応する括弧をハイライトする
 set showmatch matchtime=1
 " インデント方式を変更する
@@ -53,8 +55,6 @@ set list
 set listchars=tab:^\ ,trail:~
 " コマンドライン履歴を 10,000 件保存する
 set history=10000
-" コメントの文字色を水色にする
-hi Comment ctermfg=3
 " 挿入モードで Tab を押したらタブの代わりにスペースを入れる
 set expandtab
 " インデント幅
@@ -63,16 +63,17 @@ set shiftwidth=2
 set softtabstop=2
 " ファイル内のタブ文字の表示幅
 set tabstop=2
-" ツールバーを隠す
-set guioptions-=T
-" コピー(ヤンク)をクリップボードにも送る
-set guioptions+=a
-" メニューバーを隠す
-set guioptions-=m
-" 右スクロールバーを隠す
-set guioptions+=R
-" 対応する括弧をハイライトする
-set showmatch
+" GUI 版 Vim の見た目とクリップボード設定
+if has('gui_running')
+  " ツールバーとメニューバーを隠す
+  set guioptions-=T
+  set guioptions-=m
+  " 右スクロールバーを隠す
+  set guioptions-=r
+  set guioptions-=R
+  " 選択範囲をクリップボードにも送る
+  set guioptions+=a
+endif
 " 改行時にスマートインデントする
 set smartindent
 " スワップファイルを作らない
@@ -84,11 +85,15 @@ set title
 " 行番号を表示する
 set number
 " ヤンクをシステムのクリップボードにもコピーする
-set clipboard=unnamed,autoselect
+if has('clipboard')
+  set clipboard=unnamed
+endif
 " ESC 2 回で検索ハイライトを消す
 nnoremap <Esc><Esc> :nohlsearch<CR><ESC>
 " シンタックスハイライトを有効にする
 syntax on
+" コメントの文字色を水色にする
+hi Comment ctermfg=6
 " 数値はすべて 10 進数として扱う
 set nrformats=
 " 矢印キーと h/l で行をまたいで移動できるようにする
@@ -99,8 +104,8 @@ set mouse=a
 " .vimrc を自動で再読み込みする
 augroup source-vimrc
   autocmd!
-  autocmd BufWritePost *vimrc source $MYVIMRC | set foldmethod=marker
-  autocmd BufWritePost *gvimrc if has('gui_running') source $MYGVIMRC
+  autocmd BufWritePost *vimrc source $MYVIMRC
+  autocmd BufWritePost *gvimrc if has('gui_running') | source $MYGVIMRC | endif
 augroup END
 
 " 改行時の自動コメントを無効にする

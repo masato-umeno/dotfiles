@@ -1,0 +1,14 @@
+{
+  "editor.tabSize": 2,
+  "editor.unicodeHighlight.nonBasicASCII": false,
+  "editor.renderWhitespace": "all",
+  "editor.gotoLocation.multipleDefinitions": "goto",
+  "files.autoGuessEncoding": true,
+  "files.trimTrailingWhitespace": true,
+  "diffEditor.ignoreTrimWhitespace": false,
+  "git.autofetch": true,
+  "javascript.updateImportsOnFileMove.enabled": "always",
+  "typescript.updateImportsOnFileMove.enabled": "always",
+  "workbench.sideBar.location": "right",
+  "workbench.startupEditor": "none"
+}

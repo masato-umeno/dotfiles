@@ -29,7 +29,6 @@ nuxt.mdc
 nuxtr.nuxt-vscode-extentions
 oderwat.indent-rainbow
 openai.chatgpt
-pkief.material-icon-theme
 qwtel.sqlite-viewer
 renzz.fastapi
 ritwickdey.liveserver
@@ -37,4 +36,5 @@ rvest.vs-code-prettier-eslint
 sianglim.slim
 streetsidesoftware.code-spell-checker
 tamasfe.even-better-toml
+vscode-icons-team.vscode-icons
 vue.volar

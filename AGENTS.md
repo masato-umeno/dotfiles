@@ -6,8 +6,8 @@
 
 ## ビルド、テスト、開発コマンド
 
-- `stow --simulate --target="$HOME" claude ghostty ghq git mise nix vim vscode zsh` — macOS の既定リンクをプレビューする。
-- `stow --target="$HOME" claude ghostty ghq git mise nix vim vscode zsh` — macOS の既定リンクを適用する。
+- `stow --simulate --target="$HOME" antigravity claude ghostty ghq git mise nix vim vscode zsh` — macOS の既定リンクをプレビューする。
+- `stow --target="$HOME" antigravity claude ghostty ghq git mise nix vim vscode zsh` — macOS の既定リンクを適用する。
 - `brew bundle check --file=Brewfile` — Homebrew の状態が宣言と一致するか確認する。
 
 ビルドシステムはない。確認は「テスト方針」に従う。
@@ -42,4 +42,4 @@
 
 コミットの前に `git diff --cached` を見て、上に当たるものが入っていないか確かめる。エージェントは、作業と関係のない変更（アプリが書き換えた設定ファイルなど）をステージしない。操作者が含めるよう頼んだときは、別のコミットに分ける。
 
-グローバルなエージェント方針は `claude/.claude/CLAUDE.md` にある。このファイルはリポジトリ固有のガイダンスに絞る。
+グローバルなエージェント方針は `antigravity/.gemini/config/plugins/agent-workflow/rules/AGENTS.md`（Antigravity 用）と `claude/.claude/CLAUDE.md`（Claude Code 用）にある。このファイルはリポジトリ固有のガイダンスに絞る。

@@ -3,6 +3,8 @@
 # 更新日は分担の変更でも新しくなるので、段階表に名前のないモデルと調査日で判定する。
 # 「要調査: はい」なら agent-models-refresh の「自動で調べるとき」に進む。
 # 一覧を読めなければ「読めない一覧」に出して、終了コード 1 にする。追いついているとは言わない。
+set -euo pipefail
+# shellcheck source=_common.sh
 . "$(dirname "$0")/_common.sh"
 models=$(dsh_models)
 PY=$(command -v python3 || command -v python) || { echo "check-models.sh: python がない" >&2; exit 1; }
