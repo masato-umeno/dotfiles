@@ -15,7 +15,7 @@
 - `ghq/`：`~/.config/ghq/config.yml`（ルートは `~/ghq`）
 - `ghostty/`、`mise/`、`nix/`、`vim/`：各ツールの設定
 - `vscode/`：macOS の VS Code 設定（`~/Library/Application Support/Code/User/settings.json`）と拡張一覧（`vscode/.config/Code/extensions.txt`）
-- `antigravity/`：Antigravity のプラグイン（`~/.gemini/config/plugins/agent-workflow/`）と Antigravity IDE の設定
+- `antigravity/`：Antigravity のプラグイン（`~/.gemini/config/plugins/agent-workflow/`）
 - `claude/`：Claude Code のグローバル設定・指示・スキル・サブエージェント（`~/.claude/`）
 - `windows/`：Windows 向けセットアップ一式
 
@@ -100,13 +100,12 @@ ghq list
 
 ### Antigravity
 
-`Brewfile` で次の 3 つが入る。初回起動時にそれぞれ Google アカウントでサインインする。
+`Brewfile` で次の 2 つが入る。初回起動時にそれぞれ Google アカウントでサインインする。
 
 - **Antigravity**（Agent Manager）：複数エージェントを並行して動かすデスクトップアプリ
 - **Antigravity CLI**（`agy`）：ターミナル用エージェント
-- **Antigravity IDE**（`antigravity-ide`）：エディタ
 
-`antigravity` パッケージは `~/.gemini/config/plugins/agent-workflow/`（グローバル方針・PR レビュー用サブエージェント・運用スキル）と Antigravity IDE の `settings.json` をリンクする。
+`antigravity` パッケージは `~/.gemini/config/plugins/agent-workflow/`（グローバル方針・PR レビュー用サブエージェント・運用スキル）をリンクする。
 
 次のファイルはアプリがマシンごとに書き換えるため管理対象外にしている。
 
