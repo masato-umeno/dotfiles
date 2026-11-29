@@ -18,25 +18,32 @@
 
 ## 運用パターン（2 系統）
 
-作業の性質と Claude の利用枠に応じて、次の 2 系統を使い分け・引き継ぎする。
+作業の性質と Claude の利用枠に応じて、次の 2 系統を使い分け・引き継ぎする（実装モデルは「段階」と「モデルの根拠」に従う）。
 
-- **パターン A（Opus 5.5 メイン）**：指揮 Claude Code（Opus 5.5）× 実装 `dsh`（`deepseek-flash`）× レビュー・見た目確認 `run-agy.sh`（`gemini-4-neon-high` / `medium`、`read-only`）。設計一貫性重視・新基盤向け。Claude の 5 時間枠が 80% を超えたらパターン B へ引き継ぐ。
-- **パターン B（Neon メイン）**：指揮 Antigravity（Gemini 4 Neon）× 実装 `dsh`（`deepseek-flash`）× レビュー `run-claude.sh`（`opus` / `sonnet`、`read-only`、枠節約時は `pr-reviewer`）。長時間大量処理・Claude 枠温存向け。見た目変更 PR は Neon 側で事前に確認する。
+- **パターン A（Opus 5.5 メイン）**：指揮 Claude Code（Opus 5.5）× 実装 `dsh`（段階表の主軸モデル）× レビュー・見た目確認 `run-agy.sh`（`gemini-4-neon-high` / `medium`、`read-only`）。設計一貫性重視・新基盤向け。Claude の 5 時間枠が 80% を超えたらパターン B へ引き継ぐ。
+- **パターン B（Neon メイン）**：指揮 Antigravity（Gemini 4 Neon）× 実装 `dsh`（段階表の主軸モデル）× レビュー `run-claude.sh`（`opus` / `sonnet`、`read-only`、枠節約時は `pr-reviewer`）。長時間大量処理・Claude 枠温存向け。見た目変更 PR は Neon 側で事前に確認する。
 
 ## 段階
 
-役割ごとにコストの安い順で並べる。実装は Issue に合うモデルから始め、止まったら次のモデルへ切り替える。期限のある行は「条件・期限」列に `YYYY-MM-DD まで` と書くと、`check-models.sh` が期限間近・期限切れを検出する。
+役割ごとにコストの安い順、または根拠に基づく優先順で並べる。実装は Issue に合うモデルから始め、止まったら次のモデルへ切り替える。期限のある行は「条件・期限」列に `YYYY-MM-DD まで` と書くと、`check-models.sh` が期限間近・期限切れを検出する。
 
 | 役割 | エージェント | モデル | 向く仕事 | 止まりやすい仕事 | 条件・期限 |
 |---|---|---|---|---|---|
 | 全体管理（パターン A） | Claude Code | （例：Opus 5.5） | 設計一貫性重視・新基盤の計画、依頼文、切り替え、採否判断 | | （例：月額プラン枠内） |
 | 全体管理（パターン B） | Antigravity | （例：Gemini 4 Neon） | 長時間大量処理・枠温存時の計画、依頼文、切り替え、採否判断 | | |
-| 実装（主軸） | `dsh` | （例：deepseek-flash） | | | |
-| 実装（予備） | `dsh` | （例：deepseek-v4-pro） | | | |
+| 実装（主軸） | `dsh` | （根拠表で確認したモデル ID） | | | |
+| 実装（予備） | `dsh` | （根拠表で確認したモデル ID） | | | |
 | 実装（補助） | Claude Code（`run-claude.sh`） | （例：sonnet / opus） | 難関 Issue、画像確認を伴う Issue | | （例：期限付きなら `YYYY-MM-DD まで`） |
 | レビュー（パターン A） | Antigravity CLI（`run-agy.sh` の `read-only`） | （例：`gemini-4-neon-high` / `medium`） | 読み取り専用レビュー・異種モデルチェック・見た目確認 | | |
 | レビュー（パターン B） | Claude Code（`run-claude.sh` の `read-only`） | （例：opus / sonnet） | 読み取り専用レビュー（大型・共通基盤は opus） | | （例：期限付きなら `YYYY-MM-DD まで`） |
 | レビュー（枠節約・予備） | `pr-reviewer` サブエージェント | （例：既定） | 読み取り専用レビュー（外部 CLI 不可時・枠節約時） | | |
+
+## モデルの根拠
+
+段階や候補に載せたモデルの性能・価格・世代の根拠を一次ソース URL 付きで残す。`check-models.sh` は利用可能な `dsh` モデルがこの表に `https://` URL 付きで載っているかを確認する。一次ソースで確認できなかった項目は推測せず「未確認」と書く。
+
+| モデル ID | 公式名・世代 | 公開日 | コーディング評価（同指標） | 価格（入力/出力） | ツール・画像 | 一次ソース URL | 確認日 |
+|---|---|---|---|---|---|---|---|
 
 ## 候補と見送り
 

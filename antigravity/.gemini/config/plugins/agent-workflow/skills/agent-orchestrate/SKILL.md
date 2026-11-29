@@ -38,7 +38,7 @@ description: Antigravity（Gemini 4 Neon）が指揮者になり、リポジト�
    bash ~/.gemini/config/plugins/agent-workflow/skills/agent-orchestrate/scripts/check-models.sh
    ```
 
-   - 「要調査: はい」が出たら、ユーザーに確認せず `agent-models-refresh` の「自動調査」を実行する。実装モデルの順位に関わる調査は最初のワーカー起動前に終え、レビューモデルの調査は待たずに現行の段階表で進めてよい。
+   - 「要調査: はい」が出たら（段階表にないモデル・根拠未記録のモデル・期限切れ・調査日超過）、ユーザーに確認せず `agent-models-refresh` の「自動調査」を実行する（自動調査は一次ソースの事実と出典の記録だけで、段階の順位は変えない）。実装モデルの順位に関わる調査は最初のワーカー起動前に終え、レビューモデルの調査は待たずに現行の段階表で進めてよい。
    - 「期限切れ:」が出たエージェント・モデルは使わず、代替担当（レビューは `pr-reviewer`、実装は `dsh`）へ切り替える。「期限間近:」が出たら報告に 1 行添える。
    - 「読めない一覧」に `dsh` が出たら実装を回さず、原因（未インストール、アプリのログイン切れなど）をユーザーへ伝える。課金変更を聞いた場合は `agent-models-refresh` 全体の実行を勧める。
    - Claude Code 併用時は残り枠（5 時間枠・週枠）も確認し、分からなければユーザーに聞く。
@@ -91,7 +91,7 @@ gh issue list --state open --limit 80 --json number,title,labels,milestone,assig
 
 基本は `dsh`（DeepSeek）に割り振り、内容と進捗で指揮者が切り替える。段階表に補助枠の Claude Code がある場合は、難関 Issue や画像確認を伴う Issue に `run-claude.sh`（`workspace-write`）を使ってよい。レビュー担当の `pr-reviewer` には実装させない。
 
-- **モデル名や価格だけで実力を決めつけない。** `pro`・`flash` の名前は順位を保証しない。段階表の「段階」が空または了承待ちなら、発表日・公開ベンチマーク・価格・実績を比べて初期モデルを選ぶ。
+- **モデル名や価格だけで実力を決めつけない。** `pro`・`flash` などの名前や記憶で上下を推測せず、段階表の「モデルの根拠」（一次ソースの公開日・同一指標ベンチマーク）と「実績」に従う。根拠が未記録・古い場合は `agent-models-refresh` で精査してから初期モデルを選ぶ。
 - **Issue に合うモデルから始め、迷えば安い方から始める。** 段階表の「向く仕事」「止まりやすい仕事」「今の方針」と費用上限に従う。段階表がなければ `check-models.sh` の結果と公式価格を提示して費用上限の了承を得てから使う。
 - 画像入力が必要な作業には画像対応モデル（または補助枠の Claude Code）を選ぶ。
 - effort の指定：`dsh` は `DSH_WORKER_EFFORT`（`off`・`low`・`high`・`max`）、Claude Code は `CLAUDE_WORKER_EFFORT`（`low`・`medium`・`high`・`xhigh`・`max`）。未指定なら既定。
