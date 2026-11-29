@@ -1,11 +1,11 @@
 # CLAUDE.md
 
-エージェント向けのガイドは AGENTS.md にまとめている。
+リポジトリ共通のガイドは AGENTS.md にまとめている。
 
 @AGENTS.md
 
-## Claude Code
+## Claude Code 向けの補足
 
-- `claude/.claude/` の変更は、リンクしている環境の `~/.claude/` にすぐ反映される。スキルやスクリプトを変えたら、次の呼び出しで壊れないように、その場で動かして確かめる。
-- Claude Code は `settings.json` を書き換えることがある。コミット前に差分の中身を確かめる。
-- 必ず止めたい操作は指示文に頼らず、`settings.json` の deny や hooks に書く。指示文は強制にならない。
+- `claude/.claude/` を変更すると、Stow でリンクしている環境の `~/.claude/` へすぐ反映される。スキルやスクリプトを直したら、次の呼び出しで壊れないようにその場で動かして確かめる。
+- Claude Code は `settings.json` を自動で書き換えることがあるため、コミット前に差分を確認する。
+- 確実に止めたい操作は指示文だけに頼らず、`settings.json` の `deny` や hooks に書く。
