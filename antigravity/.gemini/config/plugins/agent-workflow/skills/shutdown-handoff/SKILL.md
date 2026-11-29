@@ -23,7 +23,7 @@ bash ~/.gemini/config/plugins/agent-workflow/skills/shutdown-handoff/scripts/inv
 
 - **数分以内に終わる作業**は完了を待って結果を受け取る。
 - **時間がかかる作業**は区切りのよいところで止める。
-  - `dsh`・`run-claude.sh`・`run-agy.sh` のワーカーは完了を待つか、止めてよいかユーザーに確認する。
+  - `dsh` のワーカーは完了を待つか、止めてよいかユーザーに確認する。
   - プロセスの強制終了はユーザーの了承がある場合だけ行う。
 - 利用枠上限などで既に止まっているワーカーはそのまま残す（セッション情報はディスクに残る）。
 
@@ -37,8 +37,8 @@ git worktree lock --reason "中断（<理由>）。<再開コマンド> <session
 
 - エージェントごとの再開コマンドと ID の確認先：
   - `dsh`：`run-dsh.sh` の末尾に `session id` を付ける（`run-dsh.sh` の「結果」行、またはログ先頭行の `sessionId`。同じワークツリー限定）。
-  - Claude Code：`run-claude.sh` の末尾に `session id` を付ける（対話再開は `claude --resume <session id>`。`run-claude.sh` の「結果」行、または `w-<ワークツリー名>-claude.json` の `session_id`）。
-  - Antigravity CLI：`run-agy.sh` の末尾に `conversation id` を付ける（`run-agy.sh` の「結果」行、または `w-<ワークツリー名>-agy.json` の `conversation_id`）。
+  - Claude Code（対話セッションを引き継ぐ場合）：`claude --resume` で使う `session id` を書く。
+  - Antigravity（対話セッションを引き継ぐ場合）：会話 ID（`conversation id`）を書く。
 - ワークツリーに紐づかない引き継ぎ（次回予定、ユーザーの判断待ち等）は関連 Issue のコメントに書く。
 - セッション内の予約（`schedule`）はセッション終了と同時に消えるため、必要な内容は Issue コメントへ移す。
 

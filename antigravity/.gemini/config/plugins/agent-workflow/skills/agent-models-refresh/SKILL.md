@@ -53,9 +53,9 @@ description: agent-orchestrate が参照する「コストと実力の段階表�
 
 ## 2. 使えるエージェントとモデル ID を集める
 
-- Antigravity：指揮モデル（例：Gemini 4 Neon）、`check-models.sh` の「agy CLI」（`run-agy.sh` で指定できるモデル）、レビュー用サブエージェント `pr-reviewer` のモデル
+- Antigravity：指揮モデル（例：Gemini 4 Neon）、レビュー用サブエージェント `pr-reviewer` のモデル
 - `dsh`：`bash ~/.gemini/config/plugins/agent-workflow/skills/agent-orchestrate/scripts/check-models.sh` の「dsh のモデル」（ログイン中アカウントで使えるモデル ID だけ出る）
-- Claude Code：`check-models.sh` の「claude CLI」と、`run-claude.sh` で指定できるモデル（`sonnet`・`opus` 等）
+- Claude Code：指揮モデル（例：Opus 5.5）、レビュー用サブエージェント `pr-reviewer` のモデル
 - その他、段階表やユーザーの回答で挙がったエージェント
 
 ## 3. 一次ソースで実体と性能を精査する
@@ -88,7 +88,7 @@ description: agent-orchestrate が参照する「コストと実力の段階表�
 
 段階表の「運用パターン（2 系統）」と「段階」を次の方針で組み立て直す。
 
-- 段階は役割ごとに分ける。全体管理はパターン A（Claude Code / Opus 5.5）とパターン B（Antigravity / Gemini 4 Neon）の 2 系統、実装は `dsh`（DeepSeek）を主軸とし、補助枠があれば Claude Code（`run-claude.sh`）を置く。レビュー・見た目確認は `run-agy.sh`、`run-claude.sh`、`pr-reviewer` を配置する。役割変更が必要ならユーザーへ提案する。
+- 段階は役割ごとに分ける。全体管理はパターン A（Claude Code / Opus 5.5）とパターン B（Antigravity / Gemini 4 Neon）の 2 系統、実装は `dsh`（DeepSeek）を主軸とする。レビュー・見た目確認は各指揮者のネイティブの `pr-reviewer` サブエージェント（および指揮者自身）を配置し、個人プランのログイン状態で他社製エージェントから `claude -p` / `agy -p` をラップ呼び出ししない。役割変更が必要ならユーザーへ提案する。
 - 期限のある行は「条件・期限」列に `YYYY-MM-DD まで` と書く（`check-models.sh` が期限間近・期限切れを自動検出する）。
 - 実装モデルは 2〜3 モデルに絞り、優先順位は「ツール呼び出し可否 → 信頼性（失敗しないこと） → 同一指標のコーディング評価・実績 → コンテキスト長 → コスト」で決める。
 - 実装モデルは手順 3・4 の比較結果をもとにユーザーが了承したものだけ置く。各モデルに「向く仕事」「止まりやすい仕事」を実績・公式情報・実測結果から書く（実績なしならその旨を明記）。

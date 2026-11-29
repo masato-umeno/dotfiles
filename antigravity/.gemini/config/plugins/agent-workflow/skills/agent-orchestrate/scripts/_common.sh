@@ -1,4 +1,4 @@
-# run-dsh.sh・run-claude.sh・run-agy.sh・check-models.sh から読み込む共通の関数。
+# run-dsh.sh・check-models.sh から読み込む共通の関数。
 
 _common_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
@@ -24,45 +24,6 @@ dsh_bin() {
     command -v dsh
   elif [ -x "$app" ]; then
     echo "$app"
-  else
-    return 127
-  fi
-}
-
-# 使う claude を決める。CLAUDE_BIN があればそれ。非対話シェルでも見つかるよう mise の shims も探す。
-claude_bin() {
-  local mise_shim="$HOME/.local/share/mise/shims/claude"
-  local local_bin="$HOME/.local/bin/claude"
-  if [ -n "${CLAUDE_BIN:-}" ]; then
-    [ -x "$CLAUDE_BIN" ] || return 127
-    echo "$CLAUDE_BIN"
-  elif command -v claude >/dev/null 2>&1; then
-    command -v claude
-  elif [ -x "$mise_shim" ]; then
-    echo "$mise_shim"
-  elif [ -x "$local_bin" ]; then
-    echo "$local_bin"
-  else
-    return 127
-  fi
-}
-
-# 使う agy（Antigravity CLI）を決める。AGY_BIN があればそれ。
-agy_bin() {
-  local brew_bin="/opt/homebrew/bin/agy"
-  local usr_bin="/usr/local/bin/agy"
-  local local_bin="$HOME/.local/bin/agy"
-  if [ -n "${AGY_BIN:-}" ]; then
-    [ -x "$AGY_BIN" ] || return 127
-    echo "$AGY_BIN"
-  elif command -v agy >/dev/null 2>&1; then
-    command -v agy
-  elif [ -x "$brew_bin" ]; then
-    echo "$brew_bin"
-  elif [ -x "$usr_bin" ]; then
-    echo "$usr_bin"
-  elif [ -x "$local_bin" ]; then
-    echo "$local_bin"
   else
     return 127
   fi

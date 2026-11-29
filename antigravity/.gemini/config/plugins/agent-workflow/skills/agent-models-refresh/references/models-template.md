@@ -9,7 +9,7 @@
 
 | サービス | プラン・契約 | 利用枠・残り | メモ |
 |---|---|---|---|
-| （例：Antigravity） | （例：Google アカウントのプラン） | （例：パターン B の指揮、パターン A のレビュー・見た目確認に使う） | |
+| （例：Antigravity） | （例：Google アカウントのプラン） | （例：パターン B の指揮・`pr-reviewer`・見た目確認に使う） | |
 | （例：Claude） | （例：月額プラン） | （例：5 時間枠と週枠、確認日） | （例：利用期限があれば `YYYY-MM-DD まで` と書く） |
 | （例：DeepSeek） | （例：DeepSeek Harness アカウント、従量課金） | （例：残高） | |
 
@@ -18,10 +18,10 @@
 
 ## 運用パターン（2 系統）
 
-作業の性質と Claude の利用枠に応じて、次の 2 系統を使い分け・引き継ぎする（実装モデルは「段階」と「モデルの根拠」に従う）。
+作業の性質と Claude の利用枠に応じて、次の 2 系統を使い分け・引き継ぎする（実装モデルは「段階」と「モデルの根拠」に従う）。個人プランのログイン状態で他社エージェントから `agy -p` / `claude -p` を相互ラップ呼び出しはしない。
 
-- **パターン A（Opus 5.5 メイン）**：指揮 Claude Code（Opus 5.5）× 実装 `dsh`（段階表の主軸モデル）× レビュー・見た目確認 `run-agy.sh`（`gemini-4-neon-high` / `medium`、`read-only`）。設計一貫性重視・新基盤向け。Claude の 5 時間枠が 80% を超えたらパターン B へ引き継ぐ。
-- **パターン B（Neon メイン）**：指揮 Antigravity（Gemini 4 Neon）× 実装 `dsh`（段階表の主軸モデル）× レビュー `run-claude.sh`（`opus` / `sonnet`、`read-only`、枠節約時は `pr-reviewer`）。長時間大量処理・Claude 枠温存向け。見た目変更 PR は Neon 側で事前に確認する。
+- **パターン A（Opus 5.5 メイン）**：指揮 Claude Code（Opus 5.5）× 実装 `dsh`（段階表の主軸モデル）× レビュー Claude `pr-reviewer`（`opus` / `sonnet`）。設計一貫性重視・新基盤向け。Claude の 5 時間枠が 80% を超えたらパターン B へ引き継ぐ。
+- **パターン B（Neon メイン）**：指揮 Antigravity（Gemini 4 Neon）× 実装 `dsh`（段階表の主軸モデル）× レビュー・見た目確認 Antigravity `pr-reviewer` / 指揮者（Neon）。長時間大量処理・見た目確認・Claude 枠温存向け。
 
 ## 段階
 
@@ -33,10 +33,9 @@
 | 全体管理（パターン B） | Antigravity | （例：Gemini 4 Neon） | 長時間大量処理・枠温存時の計画、依頼文、切り替え、採否判断 | | |
 | 実装（主軸） | `dsh` | （根拠表で確認したモデル ID） | | | |
 | 実装（予備） | `dsh` | （根拠表で確認したモデル ID） | | | |
-| 実装（補助） | Claude Code（`run-claude.sh`） | （例：sonnet / opus） | 難関 Issue、画像確認を伴う Issue | | （例：期限付きなら `YYYY-MM-DD まで`） |
-| レビュー（パターン A） | Antigravity CLI（`run-agy.sh` の `read-only`） | （例：`gemini-4-neon-high` / `medium`） | 読み取り専用レビュー・異種モデルチェック・見た目確認 | | |
-| レビュー（パターン B） | Claude Code（`run-claude.sh` の `read-only`） | （例：opus / sonnet） | 読み取り専用レビュー（大型・共通基盤は opus） | | （例：期限付きなら `YYYY-MM-DD まで`） |
-| レビュー（枠節約・予備） | `pr-reviewer` サブエージェント | （例：既定） | 読み取り専用レビュー（外部 CLI 不可時・枠節約時） | | |
+| レビュー（パターン A） | Claude サブエージェント（`pr-reviewer`） | （例：opus / sonnet） | 読み取り専用レビュー（大型・共通基盤・CI は opus） | | （例：月額プラン枠内） |
+| レビュー・見た目確認（パターン B） | Antigravity サブエージェント（`pr-reviewer`） / 指揮者 | （例：既定 / Gemini 4 Neon） | 読み取り専用レビュー・撮影画像の見た目確認 | | |
+| レビュー（予備） | `dsh`（`read-only`） | （根拠表で確認したモデル ID） | 読み取り専用レビュー（`pr-reviewer` が使えないとき） | | 従量課金 |
 
 ## モデルの根拠
 

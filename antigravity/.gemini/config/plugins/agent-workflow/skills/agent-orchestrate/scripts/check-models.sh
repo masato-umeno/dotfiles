@@ -1,25 +1,15 @@
 #!/usr/bin/env bash
 # 段階表が今のモデル一覧・期限・一次ソース根拠に追いついているか確認する。
-# dsh の一覧はエラーの応答から読む。claude / agy CLI の有無と、段階表の期限（YYYY-MM-DD）・根拠記録も併せて出す。
+# dsh の一覧はエラーの応答から読む。段階表の期限（YYYY-MM-DD）・根拠記録も併せて出す。
 # 「要調査: はい」なら agent-models-refresh の「自動調査」に進む。
 set -euo pipefail
 # shellcheck source=_common.sh
 . "$(dirname "$0")/_common.sh"
 
 models=$(dsh_models)
-claude_ver=""
-if declare -f claude_bin >/dev/null 2>&1 && cbin=$(claude_bin 2>/dev/null); then
-  claude_ver=$("$cbin" --version 2>/dev/null | head -1 || true)
-elif cbin=$(command -v claude 2>/dev/null); then
-  claude_ver=$("$cbin" --version 2>/dev/null | head -1 || true)
-fi
-agy_ver=""
-if abin=$(agy_bin 2>/dev/null); then
-  agy_ver=$("$abin" --version 2>/dev/null | head -1 || true)
-fi
 
 PY=$(command -v python3 || command -v python) || { echo "check-models.sh: python がない" >&2; exit 1; }
-DSH_MODELS="$models" CLAUDE_VER="$claude_ver" AGY_VER="$agy_ver" PYTHONIOENCODING=utf-8 "$PY" - <<'PY'
+DSH_MODELS="$models" PYTHONIOENCODING=utf-8 "$PY" - <<'PY'
 import datetime
 import os
 import re
@@ -36,12 +26,6 @@ if dsh_names:
     names += dsh_names
 else:
     unreadable.append("dsh")
-
-claude_ver = os.environ.get("CLAUDE_VER", "").strip()
-print("claude CLI: " + (claude_ver if claude_ver else "なし"))
-
-agy_ver = os.environ.get("AGY_VER", "").strip()
-print("agy CLI: " + (agy_ver if agy_ver else "なし"))
 
 if unreadable:
     print("読めない一覧: " + ", ".join(unreadable))
