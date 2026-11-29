@@ -136,11 +136,11 @@ bash ~/.claude/skills/agent-orchestrate/scripts/run-dsh.sh 3600 ~/worktrees/<リ
    - ワーカーが「確認できなかった」と書いている
 4. **PR ごとに「読むだけ」のレビューをさせる。** ワーカーがまだ動いているワークツリーはレビューしない。段階表の「運用パターン」「レビュー」に従い、次を使い分ける。
 
-   - **Antigravity CLI / Gemini 4 Neon（パターン A の推奨・Claude 枠節約・異種モデル検証）**：`run-agy.sh`（既定 `read-only`）を動かす。
+   - **Antigravity CLI / Gemini 4 Neon（パターン A の推奨・Claude 枠節約・異種モデル検証・視覚検証）**：`run-agy.sh`（既定 `read-only`）を動かす（詳細と視覚チェックリストは `references/agents/agy.md`）。
      ```bash
      bash ~/.claude/skills/agent-orchestrate/scripts/run-agy.sh 600 ~/worktrees/<リポジトリ名>/issue-<番号> gemini-4-neon-high <レビュー依頼ファイル>
      ```
-     小〜中規模は `gemini-4-neon-medium`、大規模・共通基盤・画像込みレビューは `gemini-4-neon-high` を目安にする。依頼文には、ワークツリーの絶対パス、PR 番号、差分の見方（`git -C <ワークツリー> diff origin/<base>...HEAD`）、Issue の受け入れ条件、未確認事項、見た目の変更なら撮影した画像の絶対パスを書く。同じ PR の再レビューは末尾に `conversation id` を付けて続ける。
+     小〜中規模は `gemini-4-neon-medium`、大規模・共通基盤・画像込みの視覚検証は `gemini-4-neon-high` を目安にする。依頼文には、ワークツリーの絶対パス、PR 番号、差分の見方（`git -C <ワークツリー> diff origin/<base>...HEAD`）、Issue の受け入れ条件、未確認事項、見た目の変更なら撮影した画像の絶対パス（5〜10 枚単位に絞り、`references/agents/agy.md` の視覚チェックリストで各観点の観察を強制する。`/tmp` 外の画像フォルダは `AGY_ADD_DIRS` で渡す）を書く。同じ PR の再レビューは末尾に `conversation id` を付けて続ける。
    - **Claude Code のサブエージェント（`pr-reviewer`）**：Agent ツールで `subagent_type: "pr-reviewer"` を起動する。`pr-reviewer`（`~/.claude/agents/pr-reviewer.md`）は Read・Grep・Glob・Bash だけを持ち、Edit と Write を持たない。モデルは段階表から選び、差分が大きい PR・共通基盤・CI は `opus`、それ以外は `sonnet` にする。
    - `/code-review <PR 番号>` でもよい。指揮者の文脈に結果が全部入るので、サブエージェントより重い。
    - どちらも使えないときは、dsh の読むだけのレビューを予備に使う（`references/agents/dsh.md`）。

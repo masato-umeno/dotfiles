@@ -8,6 +8,7 @@
 # 既定は AGY_PERMISSION_MODE=read-only（読むだけレビュー用）。
 # AGY_PERMISSION_MODE=workspace-write は git worktree add で作ったワークツリーでしか動かさない。
 # effort は環境変数 AGY_WORKER_EFFORT（low / medium / high / xhigh / max）で渡せる。
+# ワークツリー外（/tmp 外など）の画像や参照フォルダを読ませたいときは、AGY_ADD_DIRS にコロン区切りで渡す。
 set -euo pipefail
 # shellcheck source=_common.sh
 . "$(dirname "$0")/_common.sh"
@@ -83,6 +84,17 @@ fi
 git_common=$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
 if [ -n "$git_common" ] && [ -d "$git_common" ]; then
   args+=(--add-dir "$git_common")
+fi
+
+# 追加の読み取り対象フォルダ（撮影画像置き場など）があれば --add-dir で渡す。
+if [ -n "${AGY_ADD_DIRS:-}" ]; then
+  IFS=':' read -r -a _extra_dirs <<<"$AGY_ADD_DIRS"
+  for _d in "${_extra_dirs[@]}"; do
+    [ -z "$_d" ] && continue
+    [ -d "$_d" ] || { echo "run-agy.sh: 追加ディレクトリが見つからない: $_d" >&2; exit 1; }
+    _d=$(cd "$_d" && pwd)
+    args+=(--add-dir "$_d")
+  done
 fi
 
 cd "$wt"

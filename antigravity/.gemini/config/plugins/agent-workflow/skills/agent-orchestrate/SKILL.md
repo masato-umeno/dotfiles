@@ -156,6 +156,7 @@ CLAUDE_PERMISSION_MODE=workspace-write bash ~/.gemini/config/plugins/agent-workf
 
    - **Claude Code（利用期限内で枠に余裕があるとき）**：`run-claude.sh`（既定 `read-only`）を動かす（`references/agents/claude.md`）。差分が大きい PR や共通基盤・CI を変える PR は `opus`、それ以外は `sonnet` を目安にする。依頼文には、`agents/pr-reviewer.md` の方針（読むだけ・正しさのバグだけ・重大度と再現手順で返す）と、ワークツリーのパス、PR 番号、差分の見方（`git -C <ワークツリー> diff origin/<base>...HEAD`）、Issue の受け入れ条件、ワーカーが「確認できなかった」と書いたことを書く。
    - **Antigravity サブエージェント（Claude 期限後・枠節約時・または段階表の既定）**：`invoke_subagent` で `TypeName: "pr-reviewer"` を起動する。`pr-reviewer`（`~/.gemini/config/plugins/agent-workflow/agents/pr-reviewer.md`）は `read_file` と `run_command` だけを持ち、編集ツールを持たない。依頼文にワークツリーの絶対パス、PR 番号、差分の見方、Issue の受け入れ条件、未確認事項、見た目の変更なら画像のパスを渡す。
+   - **視覚検証（見た目の変更がある PR の一次ゲート）**：撮影画像は Neon（指揮者自身の `read_file`、`pr-reviewer`、または `run-agy.sh` の `gemini-4-neon-high`）で確認する。`references/agents/agy.md` の視覚チェックリスト（接地・接続と向き・UI/テキスト・描画抜け/素材・視認性/遮蔽）に沿って 5〜10 枚単位で見せ、異常があれば部位と修正目安値で `dsh` に差し戻す。`/tmp` 外の画像を `run-agy.sh` に渡すときは `AGY_ADD_DIRS` を使う。
    - **予備**：どちらも使えないときは、`dsh` の `read-only` レビューを予備に使う（`references/agents/dsh.md`）。
    - 返ってくるのは指摘の一覧だけ（重大度・ファイル:行・起きる手順）。全文を PR に貼らず、手順 5 で採否を決めてから使う。
 5. **指摘を直すかどうかは指揮者が決める。** 指摘はそのまま信じず、1 件ずつ該当箇所を読んで本当か確かめ、採否を決める。
