@@ -20,7 +20,7 @@ done | awk '
 done
 
 # 監視するプロセス名は HANDOFF_PROCS で足せる（例: HANDOFF_PROCS="Unity Blender"）
-procs=(dsh claude)
+procs=(dsh claude agy)
 if [ -n "${HANDOFF_PROCS:-}" ]; then
   read -r -a extra_procs <<< "$HANDOFF_PROCS"
   procs+=("${extra_procs[@]}")

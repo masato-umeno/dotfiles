@@ -1,13 +1,13 @@
-# Antigravity CLI（`agy`）をレビュー・視覚検証担当にする
+# Antigravity CLI（`agy`）をレビュー・視覚検証担当として使う
 
-`run-agy.sh` は Antigravity CLI の非対話モード（`agy -p`）を打ち切り時間つきで動かすラッパー。既定は `read-only` で、PR の読むだけのレビューとスクリーンショットを使った視覚検証（一次ゲート）に使う。パターン A（Opus 5.5 メイン）の標準レビュー担当として Claude の枠を温存しつつ、異種モデルによるクロスチェックと画像込みレビューを担う。ここに書いた挙動は macOS の `agy` 1.5.x で確かめた。版が変わったら `agy --help` を正とする。
+`run-agy.sh` は Antigravity CLI の非対話モード（`agy -p`）を打ち切り時間つきで動かすラッパー。既定は `read-only` で、PR の読み取り専用レビューとスクリーンショットによる視覚検証（一次ゲート）に使う。パターン A（Opus 5.5 メイン）の標準レビュー担当として Claude の枠を温存しつつ、異種モデルによるクロスチェックと画像込みレビューを担う。以下の挙動は macOS 版 `agy` `1.5.x` で確認済み。版が変わったら `agy --help` を正とする。
 
 ## 準備
 
-- `scripts/_common.sh` の `agy_bin` は `AGY_BIN`、`PATH`、`/opt/homebrew/bin/agy`、`/usr/local/bin/agy`、`~/.local/bin/agy` の順に探す。
-- 認証は `agy` でログイン済みの Google アカウントを使う。未ログインや期限切れで失敗したら、操作者にログイン状態を確かめてもらう。
+- `scripts/_common.sh` の `agy_bin` は `AGY_BIN`、`PATH`、`/opt/homebrew/bin/agy`、`/usr/local/bin/agy`、`~/.local/bin/agy` の順に探索する。
+- 認証は `agy` でログイン済みの Google アカウントを使う。未ログインや期限切れで失敗したら、操作者にログイン状態を確認してもらう。
 
-## 動かす
+## 実行
 
 **レビュー・視覚検証（既定：`read-only`）**
 
@@ -29,15 +29,15 @@ AGY_ADD_DIRS=<画像フォルダ1>:<画像フォルダ2> bash ~/.claude/skills/a
   - `r-<ワークツリー名>-agy.md`：最後の返答
 - 終了コードは次のとおり。
 
-| コード | 意味 | 次にすること |
+| コード | 意味 | 次の対応 |
 |---|---|---|
-| 0 | 完了 | 返答と指摘を確かめる。JSON の `status` が `SUCCESS` 以外だった場合は、スクリプトが 1 に変えて返す |
-| 1 | 失敗や中止 | `w-<ワークツリー名>-agy.err` と `r-<ワークツリー名>-agy.md` を見る。追加ディレクトリの指定誤りやログイン切れを確かめる |
+| 0 | 完了 | 返答と指摘を確認する（JSON の `status` が `SUCCESS` 以外ならスクリプトが 1 に変えて返す） |
+| 1 | 失敗・中止 | `w-<ワークツリー名>-agy.err` と `r-<ワークツリー名>-agy.md` を確認する。追加ディレクトリの指定誤りやログイン切れを調べる |
 | 2 | 引数・モード・effort の誤り | 引数、`AGY_PERMISSION_MODE`、`AGY_WORKER_EFFORT` を見直す |
-| 124 | 打ち切り | 同じ `conversation id` で続ける（下の「続ける」） |
-| 127 | `agy` がない | インストールと `AGY_BIN` を確かめる |
+| 124 | タイムアウト打ち切り | 同じ `conversation id` で再開する（「継続」を参照） |
+| 127 | `agy` がない | インストール状態と `AGY_BIN` を確認する |
 
-## 続ける
+## 継続
 
 `run-agy.sh` の最後に `conversation id` を付けると `--resume` で同じ会話を続ける。`conversation id` は実行のたびに「結果」の行に出るほか、`w-<ワークツリー名>-agy.json` の `conversation_id` でも分かる。同じ PR の修正後の再レビューや、画像差し替え後の再確認に使う。
 
