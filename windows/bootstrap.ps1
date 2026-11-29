@@ -23,6 +23,8 @@ $VscodeTarget = Join-Path $env:APPDATA "Code\User\settings.json"
 $MiseConfigSource = Join-Path $RepoRoot "windows\mise\config.toml"
 $MiseConfigTarget = Join-Path $HOME ".config\mise\config.toml"
 $MiseShimsDir = Join-Path $env:LOCALAPPDATA "mise\shims"
+$AgyPluginSource = Join-Path $RepoRoot "antigravity\.gemini\config\plugins\agent-workflow"
+$AgyPluginTarget = Join-Path $HOME ".gemini\config\plugins\agent-workflow"
 
 $AppsWinget = @(
   "Microsoft.PowerShell",
@@ -43,7 +45,9 @@ $AppsWinget = @(
   "Zoom.Zoom",
   "Google.Chrome",
   "sakura-editor.sakura",
-  "Microsoft.VisualStudioCode"
+  "Microsoft.VisualStudioCode",
+  "Google.Antigravity",
+  "Google.AntigravityCLI"
 )
 
 function Ensure-Directory([string]$Path) {
@@ -67,13 +71,13 @@ if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
   throw "winget is required. Install or update App Installer, then run this script again."
 }
 
-Write-Host "[1/9] Install apps and CLI tools"
+Write-Host "[1/10] Install apps and CLI tools"
 foreach ($app in $AppsWinget) {
   winget install --id $app --exact --accept-source-agreements --accept-package-agreements
 }
 winget install --id "9NSBB9XTJW86" --exact --source msstore --accept-source-agreements --accept-package-agreements
 
-Write-Host "[2/9] Place .bat files on Desktop"
+Write-Host "[2/10] Place .bat files on Desktop"
 if (Test-Path $DesktopSource) {
   Ensure-Directory $DesktopTarget
   Copy-Item -Path (Join-Path $DesktopSource "*.bat") -Destination $DesktopTarget -Force
@@ -81,7 +85,7 @@ if (Test-Path $DesktopSource) {
   Write-Host "skip: desktop source not found: $DesktopSource"
 }
 
-Write-Host "[3/9] Create C:\runshortcut and add to PATH"
+Write-Host "[3/10] Create C:\runshortcut and add to PATH"
 Ensure-Directory $RunShortcutDir
 $UserPath = [Environment]::GetEnvironmentVariable("Path", "User")
 if (-not $UserPath) { $UserPath = "" }
@@ -91,7 +95,7 @@ if (-not (Test-PathEntry $UserPath $RunShortcutDir)) {
   $env:Path = $NewUserPath + ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
 }
 
-Write-Host "[4/9] Install PowerShell profile"
+Write-Host "[4/10] Install PowerShell profile"
 if (Test-Path $ProfileSource) {
   Ensure-Directory (Split-Path $ProfileTarget -Parent)
   Copy-Item -Path $ProfileSource -Destination $ProfileTarget -Force
@@ -99,7 +103,7 @@ if (Test-Path $ProfileSource) {
   Write-Host "skip: profile source not found: $ProfileSource"
 }
 
-Write-Host "[5/9] Make PowerShell 7 the Windows Terminal default profile"
+Write-Host "[5/10] Make PowerShell 7 the Windows Terminal default profile"
 if (Test-Path $TerminalSettings) {
   # Replace only this value to keep the comments and formatting of the file.
   $Settings = [IO.File]::ReadAllText($TerminalSettings)
@@ -116,7 +120,7 @@ if (Test-Path $TerminalSettings) {
   Write-Host "skip: open Windows Terminal once, then run this script again: $TerminalSettings"
 }
 
-Write-Host "[6/9] Install Git Bash settings"
+Write-Host "[6/10] Install Git Bash settings"
 if (
   (Test-Path $GitBashRcSource) -and
   (Test-Path $GitBashProfileSource) -and
@@ -129,14 +133,14 @@ if (
   Write-Host "skip: Git Bash settings not found"
 }
 
-Write-Host "[7/9] Install .wslconfig"
+Write-Host "[7/10] Install .wslconfig"
 if (Test-Path $WslConfigSource) {
   Copy-Item -Path $WslConfigSource -Destination $WslConfigTarget -Force
 } else {
   Write-Host "skip: wsl config not found: $WslConfigSource"
 }
 
-Write-Host "[8/9] Install VS Code settings"
+Write-Host "[8/10] Install VS Code settings"
 if (Test-Path $VscodeSource) {
   Ensure-Directory (Split-Path $VscodeTarget -Parent)
   Copy-Item -Path $VscodeSource -Destination $VscodeTarget -Force
@@ -144,7 +148,7 @@ if (Test-Path $VscodeSource) {
   Write-Host "skip: vscode settings not found: $VscodeSource"
 }
 
-Write-Host "[9/9] Set up mise (Node / Python)"
+Write-Host "[9/10] Set up mise (Node / Python)"
 if (Test-Path $MiseConfigSource) {
   Ensure-Directory (Split-Path $MiseConfigTarget -Parent)
   Copy-Item -Path $MiseConfigSource -Destination $MiseConfigTarget -Force
@@ -160,6 +164,18 @@ if (-not (Test-PathEntry $UserPath $MiseShimsDir)) {
 }
 $env:Path = [Environment]::GetEnvironmentVariable("Path", "User") + ";" + [Environment]::GetEnvironmentVariable("Path", "Machine")
 mise install
+
+Write-Host "[10/10] Link the Antigravity agent-workflow plugin"
+# A junction keeps the plugin in sync with this repository, like Stow on macOS.
+$AgyPluginItem = Get-Item $AgyPluginTarget -Force -ErrorAction SilentlyContinue
+if (-not $AgyPluginItem) {
+  Ensure-Directory (Split-Path $AgyPluginTarget -Parent)
+  New-Item -ItemType Junction -Path $AgyPluginTarget -Target $AgyPluginSource | Out-Null
+} elseif ($AgyPluginItem.LinkType -eq "Junction" -and "$($AgyPluginItem.Target)" -ieq "$AgyPluginSource") {
+  Write-Host "skip: already linked: $AgyPluginTarget"
+} else {
+  Write-Host "skip: move it away and run this script again: $AgyPluginTarget"
+}
 
 Write-Host "Windows bootstrap complete."
 Write-Host "Reopen PowerShell and Git Bash to load the updated environment."

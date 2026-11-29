@@ -26,6 +26,12 @@ cd $HOME\dotfiles
 
 bootstrap の実行後は PowerShell と Git Bash を開き直す。
 
+## Antigravity
+
+bootstrap は Antigravity（Agent Manager）と Antigravity CLI（`agy`）を winget で入れる。初回起動時にそれぞれ Google アカウントでサインインする。
+
+`~/.gemini/config/plugins/agent-workflow/` は、リポジトリの `antigravity/.gemini/config/plugins/agent-workflow/` へのジャンクションとして作る。macOS の Stow と同じく、リポジトリの変更がすぐ反映される。すでに別のフォルダがあるときは置き換えずに止まるので、退避してから bootstrap を再実行する。プラグインのスクリプト（`.sh`）は Git Bash で動かす。
+
 ## Node / Python（mise + uv）
 
 ランタイムのバージョンは mise、Python のパッケージと仮想環境は uv で管理する（どちらも winget で入る）。
