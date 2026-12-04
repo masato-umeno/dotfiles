@@ -9,6 +9,7 @@
   "permissions": {
     "allow": [
       "Bash(bash ~/.claude/skills/agent-orchestrate/scripts/run-dsh.sh *)",
+      "Bash(bash ~/.claude/skills/agent-orchestrate/scripts/run-agy.sh *)",
       "Bash(git worktree add *)"
     ],
     "deny": [
