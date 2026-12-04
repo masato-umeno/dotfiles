@@ -1,4 +1,4 @@
-# run-dsh.sh・check-models.sh から読み込む共通の関数。
+# run-dsh.sh・run-agy.sh・check-models.sh から読み込む共通の関数。
 
 _common_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
@@ -27,6 +27,27 @@ dsh_bin() {
   else
     return 127
   fi
+}
+
+# 使う agy（Antigravity CLI）を決める。AGY_BIN があればそれ。非対話シェルで PATH にないときは既定の置き場所も探す。
+agy_bin() {
+  local p
+  if [ -n "${AGY_BIN:-}" ]; then
+    [ -x "$AGY_BIN" ] || return 127
+    echo "$AGY_BIN"
+    return
+  fi
+  if command -v agy >/dev/null 2>&1; then
+    command -v agy
+    return
+  fi
+  for p in /opt/homebrew/bin/agy /usr/local/bin/agy "$HOME/.local/bin/agy"; do
+    if [ -x "$p" ]; then
+      echo "$p"
+      return
+    fi
+  done
+  return 127
 }
 
 # dsh を headless で動かす。使い方: dsh_headless <秒> <dsh の引数...>

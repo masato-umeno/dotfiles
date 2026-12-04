@@ -1,6 +1,6 @@
 # `dsh` を実装ワーカーとして使う
 
-`dsh` は DeepSeek Harness の CLI。`--profile headless` で 1 件の依頼を実行して終了する。主に実装ワーカーに使い、読み取り専用レビューは段階表のレビュー担当（`pr-reviewer`）が使えないときの予備にする。以下の挙動は macOS 版 `0.2.1-rc.5` で確認済み。バージョンが変わったら `dsh --profile headless --help` を確認する。
+`dsh` は DeepSeek Harness の CLI。`--profile headless` で 1 件の依頼を実行して終了する。主に実装ワーカーに使い、読み取り専用レビューは段階表のレビュー担当（`pr-reviewer`・`agy`）がどちらも使えないときの予備にする。以下の挙動は macOS 版 `0.2.1-rc.5` で確認済み。バージョンが変わったら `dsh --profile headless --help` を確認する。
 
 ## 準備
 
