@@ -8,6 +8,18 @@ set -euo pipefail
 
 models=$(dsh_models)
 
+# agy（レビュー・見た目確認の担当）の有無と Gemini の残り枠。読めなくても実装は回せるので、終了コードには数えない。
+if agy=$(agy_bin); then
+  agy_version=$(with_timeout 20 "$agy" --version 2>/dev/null | head -n 1) || agy_version="不明"
+  agy_quota=$(with_timeout 30 "$agy" usage 2>/dev/null | awk -F'\t' '
+    $1 ~ /^Gemini/ && $2 ~ /Five Hour/ { five = $3 }
+    $1 ~ /^Gemini/ && $2 ~ /Weekly/ { week = $3 }
+    END { if (five != "" || week != "") printf "5 時間枠 %s・週枠 %s", (five == "" ? "不明" : five), (week == "" ? "不明" : week) }') || agy_quota=""
+  echo "agy: ${agy_version:-不明}（Gemini の残り: ${agy_quota:-読めない}）"
+else
+  echo "agy: なし（レビューは pr-reviewer と dsh の read-only で回す）"
+fi
+
 PY=$(command -v python3 || command -v python) || { echo "check-models.sh: python がない" >&2; exit 1; }
 DSH_MODELS="$models" PYTHONIOENCODING=utf-8 "$PY" - <<'PY'
 import datetime
